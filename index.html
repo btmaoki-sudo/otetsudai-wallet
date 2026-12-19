@@ -1,0 +1,1105 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>お手伝いウォレット</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #f4f4f7;
+        --surface: #ffffff;
+        --surface-2: #f0f0f4;
+        --ink: #1d1d24;
+        --ink-2: #6d6d78;
+        --line: #e6e6ec;
+        --red: #e6002d;
+        --red-dark: #c20026;
+        --red-soft: #ffe9ee;
+        --gold: #f5a623;
+        --green: #1d9e75;
+        --green-soft: #e2f5ec;
+        --blue: #2f7fe0;
+        --tab-bg: rgba(255,255,255,.92);
+        --shadow: 0 6px 20px rgba(20, 10, 30, .08);
+        --radius: 18px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141419;
+          --surface: #1f1f27;
+          --surface-2: #2a2a34;
+          --ink: #f2f2f5;
+          --ink-2: #a3a3b0;
+          --line: #33333f;
+          --red-soft: #3d1420;
+          --green-soft: #123528;
+          --tab-bg: rgba(24,24,31,.92);
+          --shadow: 0 6px 20px rgba(0,0,0,.4);
+        }
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        padding-bottom: calc(76px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      button, input, select, textarea { font-family: inherit; }
+      button { cursor: pointer; }
+      .app { max-width: 480px; margin: 0 auto; padding: 14px 14px 8px; }
+
+      /* ---------- child switcher ---------- */
+      .kids { display: flex; gap: 10px; margin-bottom: 12px; }
+      .kid {
+        flex: 1; display: flex; align-items: center; gap: 10px;
+        background: var(--surface); border: 2px solid var(--line);
+        border-radius: 16px; padding: 10px 12px; min-height: 56px;
+        text-align: left; color: var(--ink); box-shadow: var(--shadow);
+      }
+      .kid.active { border-color: var(--kc, var(--red)); }
+      .kid .avatar {
+        width: 38px; height: 38px; border-radius: 50%; flex: none;
+        display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 17px;
+        background: var(--kc, var(--red));
+      }
+      .kid .kname { font-weight: 800; font-size: 15px; line-height: 1.2; word-break: break-all; }
+      .kid .kpts { font-size: 12px; color: var(--ink-2); font-weight: 700; }
+      .kid .edit {
+        margin-left: auto; flex: none; width: 36px; height: 36px; border-radius: 50%;
+        border: none; background: var(--surface-2); color: var(--ink-2);
+        display: grid; place-items: center;
+      }
+      .kid .edit svg { width: 16px; height: 16px; }
+
+      /* ---------- wallet card ---------- */
+      .wallet {
+        position: relative; overflow: hidden; border-radius: 24px; color: #fff;
+        background: linear-gradient(135deg, #ff2e4d 0%, #e6002d 55%, #c20026 100%);
+        padding: 20px 20px 18px; box-shadow: 0 14px 30px rgba(230, 0, 45, .28);
+      }
+      .wallet::after {
+        content: ""; position: absolute; right: -70px; top: -80px; width: 230px; height: 230px;
+        border-radius: 50%; background: rgba(255,255,255,.13);
+      }
+      .wallet::before {
+        content: ""; position: absolute; right: 40px; bottom: -110px; width: 180px; height: 180px;
+        border-radius: 50%; background: rgba(255,255,255,.08);
+      }
+      .wallet .w-top { display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 1; }
+      .wallet .w-name {
+        background: rgba(255,255,255,.22); border-radius: 999px; padding: 5px 12px;
+        font-weight: 800; font-size: 13px;
+      }
+      .wallet .w-total { font-size: 13px; font-weight: 700; opacity: .95; }
+      .wallet .w-label { margin-top: 14px; font-size: 13px; font-weight: 700; opacity: .9; position: relative; z-index: 1; }
+      .wallet .w-balance { font-size: 52px; font-weight: 800; line-height: 1.05; position: relative; z-index: 1; }
+      .wallet .w-balance small { font-size: 22px; font-weight: 800; margin-left: 2px; }
+      .wallet .w-progress {
+        margin-top: 14px; background: rgba(0,0,0,.22); border-radius: 14px; padding: 10px 12px 12px;
+        position: relative; z-index: 1;
+      }
+      .wallet .w-progress .row { display: flex; justify-content: space-between; font-size: 13px; font-weight: 800; }
+      .wallet .bar { margin-top: 8px; height: 9px; border-radius: 99px; background: rgba(255,255,255,.3); overflow: hidden; }
+      .wallet .bar i { display: block; height: 100%; background: #ffd23e; border-radius: 99px; transition: width .5s ease; }
+
+      /* ---------- home cards ---------- */
+      .ticket-card {
+        margin-top: 14px; background: var(--surface); border-radius: var(--radius);
+        padding: 14px 16px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow);
+        width: 100%; border: none; text-align: left; color: var(--ink); min-height: 64px;
+      }
+      .ticket-card .t-ic {
+        width: 44px; height: 44px; border-radius: 12px; background: #fff3d6; color: #b97e00;
+        display: grid; place-items: center; flex: none;
+      }
+      @media (prefers-color-scheme: dark) { .ticket-card .t-ic { background: #3a2f10; } }
+      .ticket-card .t-ic svg { width: 24px; height: 24px; }
+      .ticket-card .t-title { font-weight: 800; font-size: 15px; color: var(--blue); }
+      .ticket-card .t-sub { font-size: 12px; color: var(--ink-2); font-weight: 700; margin-top: 2px; }
+      .ticket-card .t-count {
+        margin-left: auto; background: var(--red-soft); color: var(--red); font-weight: 800;
+        border-radius: 999px; padding: 6px 14px; font-size: 15px; flex: none;
+      }
+      .quick { display: flex; gap: 12px; margin-top: 12px; }
+      .quick button {
+        flex: 1; background: var(--surface); border: none; border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: 16px 8px 12px; color: var(--ink); min-height: 96px;
+        display: flex; flex-direction: column; align-items: center; gap: 8px;
+        font-weight: 800; font-size: 13px;
+      }
+      .quick .q-ic { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; }
+      .quick .q-ic svg { width: 24px; height: 24px; }
+      .q-red { background: var(--red-soft); color: var(--red); }
+      .q-gold { background: #fff3d6; color: #b97e00; }
+      @media (prefers-color-scheme: dark) { .q-gold { background: #3a2f10; } }
+
+      .recent { margin-top: 18px; }
+      .recent h3, .sec-title { font-size: 16px; font-weight: 800; margin: 0 0 4px; }
+      .sec-sub { font-size: 12.5px; color: var(--ink-2); font-weight: 700; margin: 0 0 12px; line-height: 1.6; }
+
+      /* ---------- lists ---------- */
+      .item {
+        background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow);
+        padding: 14px 14px 12px; margin-bottom: 10px;
+      }
+      .item .i-top { display: flex; align-items: center; gap: 8px; }
+      .item .i-ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; }
+      .item .i-ic svg { width: 17px; height: 17px; }
+      .ic-task { background: #fff3d6; color: #b97e00; }
+      .ic-reward { background: var(--red-soft); color: var(--red); }
+      @media (prefers-color-scheme: dark) { .ic-task { background: #3a2f10; } }
+      .item .i-name { font-weight: 800; font-size: 15.5px; flex: 1; word-break: break-all; }
+      .item .i-pts { font-weight: 800; color: var(--red); font-size: 16px; white-space: nowrap; }
+      .item .i-pts small { font-size: 11px; }
+      .item .i-actions { display: flex; gap: 8px; margin-top: 10px; }
+      .btn {
+        border: none; border-radius: 10px; font-weight: 800; font-size: 14px;
+        padding: 10px 16px; min-height: 42px;
+      }
+      .btn-main { background: var(--red); color: #fff; }
+      .btn-main:active { background: var(--red-dark); }
+      .btn-ghost { background: var(--surface-2); color: var(--ink); }
+      .btn-danger-ghost { background: var(--surface); color: var(--red); border: 1.5px solid #f3b3c0; }
+      @media (prefers-color-scheme: dark) { .btn-danger-ghost { background: var(--surface); border-color: #6e2436; } }
+      .btn[disabled] { background: var(--surface-2); color: var(--ink-2); cursor: not-allowed; }
+      .btn-sm { padding: 8px 12px; min-height: 38px; font-size: 13px; }
+      .add-btn {
+        width: 100%; border: 2px dashed var(--line); background: transparent; color: var(--ink-2);
+        border-radius: var(--radius); padding: 14px; font-weight: 800; font-size: 14px; min-height: 52px;
+      }
+
+      /* ---------- scratch ---------- */
+      .scratch-wrap { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
+      .scratch-stage {
+        position: relative; border-radius: 14px; overflow: hidden; aspect-ratio: 16 / 10;
+        border: 2px dashed var(--gold); background: linear-gradient(135deg, #fdfdfd, #eceef4);
+        touch-action: none; user-select: none; -webkit-user-select: none;
+      }
+      @media (prefers-color-scheme: dark) { .scratch-stage { background: linear-gradient(135deg, #2c2c36, #1d1d25); } }
+      .scratch-result {
+        position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 16px;
+      }
+      .scratch-result .r-big { font-size: 44px; font-weight: 800; color: var(--red); line-height: 1.1; }
+      .scratch-result .r-big small { font-size: 20px; }
+      .scratch-result .r-sub { font-size: 14px; font-weight: 800; color: var(--ink-2); margin-top: 4px; }
+      .scratch-result .r-none { font-size: 26px; font-weight: 800; color: var(--ink-2); }
+      #scratchCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      .scratch-hint { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+      .scratch-hint span { font-weight: 800; font-size: 19px; color: #5a5a66; letter-spacing: .06em; text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+      .scratch-btns { display: flex; gap: 10px; margin-top: 14px; }
+      .scratch-btns .btn { flex: 1; }
+      .btn-dark { background: #23232b; color: #fff; }
+      @media (prefers-color-scheme: dark) { .btn-dark { background: #3a3a46; } }
+      .btn-pink { background: #f78da7; color: #fff; }
+      .btn-pink[disabled] { background: var(--surface-2); color: var(--ink-2); }
+      .odds { margin-top: 16px; }
+      .odds h4 { font-size: 13px; margin: 0 0 8px; color: var(--ink-2); font-weight: 800; }
+      .odds .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .odds .cell {
+        background: var(--surface); border: 1.5px solid var(--line); border-radius: 10px;
+        padding: 8px 6px; text-align: center; font-size: 13px; font-weight: 800;
+      }
+      .odds .cell b { color: var(--red); }
+      .odds .cell span { color: var(--ink-2); margin-left: 4px; font-size: 12px; }
+      .no-ticket {
+        text-align: center; padding: 26px 10px; color: var(--ink-2); font-weight: 800; font-size: 14px; line-height: 1.7;
+      }
+
+      /* ---------- history ---------- */
+      .hist { display: flex; flex-direction: column; gap: 8px; }
+      .hist .h-row {
+        background: var(--surface); border-radius: 14px; box-shadow: var(--shadow);
+        padding: 11px 14px; display: flex; align-items: center; gap: 10px;
+      }
+      .hist .h-badge {
+        flex: none; font-size: 11px; font-weight: 800; border-radius: 999px; padding: 4px 9px;
+      }
+      .hb-help { background: var(--green-soft); color: var(--green); }
+      .hb-scratch { background: #fff3d6; color: #b97e00; }
+      .hb-reward { background: var(--red-soft); color: var(--red); }
+      @media (prefers-color-scheme: dark) { .hb-scratch { background: #3a2f10; } }
+      .hist .h-main { flex: 1; min-width: 0; }
+      .hist .h-label { font-weight: 800; font-size: 14px; word-break: break-all; }
+      .hist .h-date { font-size: 11.5px; color: var(--ink-2); font-weight: 700; }
+      .hist .h-delta { font-weight: 800; font-size: 15px; white-space: nowrap; }
+      .plus { color: var(--green); } .minus { color: var(--red); } .zero { color: var(--ink-2); }
+      .empty { text-align: center; color: var(--ink-2); font-weight: 700; font-size: 13.5px; padding: 28px 8px; line-height: 1.8; }
+
+      /* ---------- settings ---------- */
+      .settings { margin-top: 22px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
+      .settings h3 { margin: 0 0 6px; font-size: 15px; font-weight: 800; }
+      .settings p { margin: 0 0 12px; font-size: 12.5px; color: var(--ink-2); font-weight: 700; line-height: 1.7; }
+      .settings .row { display: flex; gap: 8px; flex-wrap: wrap; }
+      .storage-note {
+        display: inline-block; background: var(--green-soft); color: var(--green);
+        font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 5px 11px; margin-bottom: 12px;
+      }
+
+      /* ---------- tab bar ---------- */
+      .tabbar {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+        background: var(--tab-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        border-top: 1px solid var(--line);
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .tabbar .inner { max-width: 480px; margin: 0 auto; display: flex; }
+      .tabbar button {
+        flex: 1; background: none; border: none; color: var(--ink-2);
+        padding: 8px 2px 7px; min-height: 58px;
+        display: flex; flex-direction: column; align-items: center; gap: 3px;
+        font-size: 11px; font-weight: 800; position: relative;
+      }
+      .tabbar button svg { width: 23px; height: 23px; }
+      .tabbar button.active { color: var(--red); }
+      .tabbar .dot {
+        position: absolute; top: 6px; right: calc(50% - 20px); min-width: 18px; height: 18px;
+        background: var(--red); color: #fff; border-radius: 99px; font-size: 11px; font-weight: 800;
+        display: grid; place-items: center; padding: 0 5px;
+      }
+
+      .view { display: none; }
+      .view.active { display: block; }
+
+      /* ---------- modal ---------- */
+      .modal-back {
+        position: fixed; inset: 0; background: rgba(10,10,16,.5); z-index: 60;
+        display: none; align-items: flex-end; justify-content: center;
+      }
+      .modal-back.open { display: flex; }
+      .modal {
+        background: var(--surface); color: var(--ink); width: 100%; max-width: 480px;
+        border-radius: 22px 22px 0 0; padding: 20px 18px calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        max-height: 88vh; overflow-y: auto;
+      }
+      .modal h3 { margin: 0 0 14px; font-size: 17px; font-weight: 800; }
+      .field { margin-bottom: 14px; }
+      .field label { display: block; font-size: 12.5px; font-weight: 800; color: var(--ink-2); margin-bottom: 6px; }
+      .field input, .field textarea {
+        width: 100%; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg);
+        color: var(--ink); font-size: 16px; padding: 11px 12px; min-height: 48px; font-weight: 700;
+      }
+      .field textarea { min-height: 110px; font-size: 12.5px; font-family: ui-monospace, monospace; }
+      .modal .m-btns { display: flex; gap: 10px; margin-top: 6px; }
+      .modal .m-btns .btn { flex: 1; }
+      .color-row { display: flex; gap: 10px; }
+      .color-row button {
+        width: 44px; height: 44px; border-radius: 50%; border: 3px solid transparent; padding: 0;
+      }
+      .color-row button.sel { border-color: var(--ink); }
+
+      /* ---------- toast & celebrate ---------- */
+      .toast {
+        position: fixed; left: 50%; bottom: calc(92px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translateX(-50%) translateY(20px); z-index: 80;
+        background: #23232b; color: #fff; font-weight: 800; font-size: 14.5px;
+        border-radius: 999px; padding: 12px 22px; opacity: 0; pointer-events: none;
+        transition: opacity .25s ease, transform .25s ease; white-space: nowrap;
+        box-shadow: 0 10px 24px rgba(0,0,0,.25); max-width: 92vw;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      .celebrate {
+        position: fixed; inset: 0; z-index: 70; display: none; place-items: center;
+        background: rgba(10,10,16,.45); padding: 20px;
+      }
+      .celebrate.open { display: grid; }
+      .celebrate .card {
+        background: var(--surface); color: var(--ink); border-radius: 24px; padding: 30px 24px 22px;
+        text-align: center; max-width: 340px; width: 100%; box-shadow: var(--shadow);
+        animation: pop .35s ease;
+      }
+      @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { .celebrate .card { animation: none; } .wallet .bar i { transition: none; } }
+      .celebrate .c-emoji { font-size: 52px; line-height: 1; }
+      .celebrate .c-big { font-size: 34px; font-weight: 800; color: var(--red); margin-top: 10px; }
+      .celebrate .c-sub { font-weight: 800; color: var(--ink-2); margin: 6px 0 18px; font-size: 14px; }
+      .celebrate .btn { width: 100%; }
+      .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 71; overflow: hidden; display: none; }
+      .confetti.open { display: block; }
+      .confetti i {
+        position: absolute; top: -14px; width: 9px; height: 14px; border-radius: 2px;
+        animation: fall linear forwards;
+      }
+      @keyframes fall { to { transform: translateY(105vh) rotate(560deg); } }
+      @media (prefers-reduced-motion: reduce) { .confetti { display: none !important; } }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- child switcher -->
+      <div class="kids" id="kids"></div>
+
+      <!-- HOME -->
+      <section class="view active" id="view-home">
+        <div class="wallet">
+          <div class="w-top">
+            <span class="w-name" id="wName">のウォレット</span>
+            <span class="w-total" id="wTotal">累計 0 回</span>
+          </div>
+          <div class="w-label">ポイント残高</div>
+          <div class="w-balance"><span id="wBalance">0</span><small>pt</small></div>
+          <div class="w-progress">
+            <div class="row"><span>🎫 次のスクラッチまで</span><span id="wNext">あと 5 回！</span></div>
+            <div class="bar"><i id="wBar" style="width:0%"></i></div>
+          </div>
+        </div>
+
+        <button class="ticket-card" id="ticketCard" type="button">
+          <span class="t-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2.5 2.5 0 0 0 0-5Z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg></span>
+          <span>
+            <span class="t-title">スクラッチチケット</span>
+            <span class="t-sub" style="display:block">お手伝い5回ごとに1枚もらえるよ</span>
+          </span>
+          <span class="t-count" id="ticketCount">0枚</span>
+        </button>
+
+        <div class="quick">
+          <button type="button" id="quickHelp">
+            <span class="q-ic q-gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 11 8-8"/><path d="m14.5 12.5-8.6 2.1c-.8.2-1.4 1-1.3 1.9l.2 1.3c.1.8.9 1.3 1.7 1.2l1.7-.4"/><path d="M5 2c2 2 3 4.5 3 7l-2.5.6C5.2 7 5 4.4 5 2Z"/></svg></span>
+            ポイントを貯める
+          </button>
+          <button type="button" id="quickReward">
+            <span class="q-ic q-red" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4"/><path d="M12 8v13M5 12v9h14v-9"/><path d="M12 8s-4.5.2-6-1.2C4.6 5.4 5.6 3 7.7 3 10 3 12 8 12 8Zm0 0s4.5.2 6-1.2c1.4-1.4.4-3.8-1.7-3.8C14 3 12 8 12 8Z"/></svg></span>
+            ご褒美と交換
+          </button>
+        </div>
+
+        <div class="recent">
+          <h3>さいきんの記録</h3>
+          <div class="hist" id="recentList"></div>
+        </div>
+
+        <div class="settings">
+          <span class="storage-note">保存先：この端末の中</span>
+          <h3>データのバックアップ</h3>
+          <p>記録はこのiPhone（ブラウザ）の中だけに保存されます。機種変更や万一のときのために、ときどきバックアップを書き出しておいてください。書き出したファイルは「復元」から読み込めます。</p>
+          <div class="row">
+            <button class="btn btn-main btn-sm" type="button" id="btnExport">JSONバックアップ</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="btnImport">復元する</button>
+            <button class="btn btn-danger-ghost btn-sm" type="button" id="btnReset">全部リセット</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TASKS -->
+      <section class="view" id="view-tasks">
+        <h2 class="sec-title">お手伝い一覧</h2>
+        <p class="sec-sub">「完了」でポイント加算＆累計カウント。5回ごとにスクラッチチケットが1枚増えます。</p>
+        <div id="taskList"></div>
+        <button class="add-btn" type="button" id="btnAddTask">＋ お手伝いを追加</button>
+      </section>
+
+      <!-- SCRATCH -->
+      <section class="view" id="view-scratch">
+        <h2 class="sec-title">スクラッチチャンス</h2>
+        <p class="sec-sub">銀色の部分を指でこすって、ボーナスポイントを出そう！</p>
+        <div class="scratch-wrap">
+          <div id="scratchArea"></div>
+          <div class="odds">
+            <h4>当たり確率（合計100%）</h4>
+            <div class="grid" id="oddsGrid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- REWARDS -->
+      <section class="view" id="view-rewards">
+        <h2 class="sec-title">🎁 ご褒美と交換</h2>
+        <p class="sec-sub" id="rewardBalance">現在の残高：0 pt</p>
+        <div id="rewardList"></div>
+        <button class="add-btn" type="button" id="btnAddReward">＋ ご褒美を追加</button>
+      </section>
+
+      <!-- HISTORY -->
+      <section class="view" id="view-history">
+        <h2 class="sec-title">履歴</h2>
+        <p class="sec-sub" id="historyWho"></p>
+        <div class="hist" id="historyList"></div>
+      </section>
+    </div>
+
+    <!-- tab bar -->
+    <nav class="tabbar" aria-label="メインメニュー">
+      <div class="inner">
+        <button type="button" data-tab="home" class="active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22v-8h6v8"/></svg>
+          ホーム
+        </button>
+        <button type="button" data-tab="tasks">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 11 8-8"/><path d="m14.5 12.5-8.6 2.1c-.8.2-1.4 1-1.3 1.9l.2 1.3c.1.8.9 1.3 1.7 1.2l1.7-.4"/><path d="M5 2c2 2 3 4.5 3 7l-2.5.6C5.2 7 5 4.4 5 2Z"/></svg>
+          お手伝い
+        </button>
+        <button type="button" data-tab="scratch">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2.5 2.5 0 0 0 0-5Z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg>
+          スクラッチ
+          <span class="dot" id="scratchDot" style="display:none">0</span>
+        </button>
+        <button type="button" data-tab="rewards">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4"/><path d="M12 8v13M5 12v9h14v-9"/><path d="M12 8s-4.5.2-6-1.2C4.6 5.4 5.6 3 7.7 3 10 3 12 8 12 8Zm0 0s4.5.2 6-1.2c1.4-1.4.4-3.8-1.7-3.8C14 3 12 8 12 8Z"/></svg>
+          ご褒美
+        </button>
+        <button type="button" data-tab="history">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          履歴
+        </button>
+      </div>
+    </nav>
+
+    <!-- item edit modal -->
+    <div class="modal-back" id="itemModalBack">
+      <div class="modal" role="dialog" aria-modal="true">
+        <h3 id="itemModalTitle">編集</h3>
+        <div class="field">
+          <label for="itemName">名前</label>
+          <input id="itemName" type="text" maxlength="40" />
+        </div>
+        <div class="field">
+          <label for="itemPts">ポイント</label>
+          <input id="itemPts" type="number" inputmode="numeric" min="1" max="9999" />
+        </div>
+        <div class="m-btns">
+          <button class="btn btn-ghost" type="button" id="itemCancel">キャンセル</button>
+          <button class="btn btn-main" type="button" id="itemSave">保存する</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- child edit modal -->
+    <div class="modal-back" id="kidModalBack">
+      <div class="modal" role="dialog" aria-modal="true">
+        <h3>お子さまの設定</h3>
+        <div class="field">
+          <label for="kidName">名前</label>
+          <input id="kidName" type="text" maxlength="12" />
+        </div>
+        <div class="field">
+          <label>テーマカラー</label>
+          <div class="color-row" id="kidColors"></div>
+        </div>
+        <div class="m-btns">
+          <button class="btn btn-ghost" type="button" id="kidCancel">キャンセル</button>
+          <button class="btn btn-main" type="button" id="kidSave">保存する</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- import modal -->
+    <div class="modal-back" id="importModalBack">
+      <div class="modal" role="dialog" aria-modal="true">
+        <h3>バックアップから復元</h3>
+        <div class="field">
+          <label for="importFile">バックアップファイルを選ぶ</label>
+          <input id="importFile" type="file" accept=".json,application/json" />
+        </div>
+        <div class="field">
+          <label for="importText">または、バックアップの文字を貼り付け</label>
+          <textarea id="importText" placeholder='{"version":1, ...}'></textarea>
+        </div>
+        <p style="font-size:12.5px;color:var(--ink-2);font-weight:700;line-height:1.7;margin:0 0 12px">復元すると、今の記録はバックアップの内容に置き換わります。</p>
+        <div class="m-btns">
+          <button class="btn btn-ghost" type="button" id="importCancel">キャンセル</button>
+          <button class="btn btn-main" type="button" id="importDo">復元する</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- confirm modal -->
+    <div class="modal-back" id="confirmModalBack">
+      <div class="modal" role="dialog" aria-modal="true">
+        <h3 id="confirmTitle">確認</h3>
+        <p id="confirmText" style="font-size:14px;font-weight:700;line-height:1.7;margin:0 0 16px"></p>
+        <div class="m-btns">
+          <button class="btn btn-ghost" type="button" id="confirmCancel">やめる</button>
+          <button class="btn btn-main" type="button" id="confirmOk">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- celebrate -->
+    <div class="celebrate" id="celebrate">
+      <div class="card">
+        <div class="c-emoji" id="celebrateEmoji">🎉</div>
+        <div class="c-big" id="celebrateBig">+50 pt</div>
+        <div class="c-sub" id="celebrateSub">スクラッチで当たったよ！</div>
+        <button class="btn btn-main" type="button" id="celebrateClose">やったー！</button>
+      </div>
+    </div>
+    <div class="confetti" id="confetti"></div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      "use strict";
+      var STORE_KEY = "otetsudai-wallet-v1";
+      var HELPS_PER_TICKET = 5;
+      var PRIZES = [
+        { pts: 0,  weight: 60 },
+        { pts: 10, weight: 10 },
+        { pts: 20, weight: 10 },
+        { pts: 30, weight: 10 },
+        { pts: 40, weight: 5 },
+        { pts: 50, weight: 5 }
+      ];
+      var KID_COLORS = ["#e6002d", "#2f7fe0", "#1d9e75", "#f5a623", "#8b5cf6", "#ec4899"];
+
+      var ICON_BROOM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 11 8-8"/><path d="m14.5 12.5-8.6 2.1c-.8.2-1.4 1-1.3 1.9l.2 1.3c.1.8.9 1.3 1.7 1.2l1.7-.4"/><path d="M5 2c2 2 3 4.5 3 7l-2.5.6C5.2 7 5 4.4 5 2Z"/></svg>';
+      var ICON_GIFT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4"/><path d="M12 8v13M5 12v9h14v-9"/><path d="M12 8s-4.5.2-6-1.2C4.6 5.4 5.6 3 7.7 3 10 3 12 8 12 8Zm0 0s4.5.2 6-1.2c1.4-1.4.4-3.8-1.7-3.8C14 3 12 8 12 8Z"/></svg>';
+      var ICON_PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
+
+      function uid() { return "id" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+      function defaultState() {
+        return {
+          version: 1,
+          currentChild: 0,
+          children: [
+            { name: "こども1", color: KID_COLORS[0] },
+            { name: "こども2", color: KID_COLORS[1] }
+          ],
+          wallets: [ emptyWallet(), emptyWallet() ],
+          tasks: [
+            { id: uid(), name: "お風呂そうじ", pts: 15 },
+            { id: uid(), name: "靴そろえ", pts: 5 },
+            { id: uid(), name: "食器かたづけ", pts: 10 },
+            { id: uid(), name: "洗濯物たたみ", pts: 40 },
+            { id: uid(), name: "ゴミ出し", pts: 10 }
+          ],
+          rewards: [
+            { id: uid(), name: "お菓子（200円まで）", pts: 200 },
+            { id: uid(), name: "ゲーム30分", pts: 100 },
+            { id: uid(), name: "晩ご飯リクエスト", pts: 200 },
+            { id: uid(), name: "クレーンゲーム1回", pts: 300 },
+            { id: uid(), name: "おこづかい（100円）", pts: 300 }
+          ]
+        };
+      }
+      function emptyWallet() { return { points: 0, helps: 0, tickets: 0, history: [] }; }
+
+      var state;
+      function load() {
+        try {
+          var raw = localStorage.getItem(STORE_KEY);
+          if (!raw) { state = defaultState(); save(); return; }
+          var parsed = JSON.parse(raw);
+          state = sanitize(parsed);
+        } catch (e) { state = defaultState(); }
+      }
+      function sanitize(s) {
+        var d = defaultState();
+        if (!s || typeof s !== "object") return d;
+        if (Array.isArray(s.children) && s.children.length >= 2) {
+          d.children = s.children.slice(0, 4).map(function (c, i) {
+            return {
+              name: (c && typeof c.name === "string" && c.name.trim()) ? c.name : ("こども" + (i + 1)),
+              color: (c && KID_COLORS.indexOf(c.color) >= 0) ? c.color : KID_COLORS[i % KID_COLORS.length]
+            };
+          });
+          while (d.children.length < 2) d.children.push({ name: "こども" + (d.children.length + 1), color: KID_COLORS[d.children.length] });
+        }
+        d.wallets = d.children.map(function (_, i) {
+          var w = (Array.isArray(s.wallets) && s.wallets[i]) || {};
+          return {
+            points: num(w.points), helps: num(w.helps), tickets: num(w.tickets),
+            history: Array.isArray(w.history) ? w.history.filter(function (h) { return h && typeof h === "object"; }).slice(0, 500) : []
+          };
+        });
+        if (Array.isArray(s.tasks)) d.tasks = s.tasks.filter(validItem).map(normItem);
+        if (Array.isArray(s.rewards)) d.rewards = s.rewards.filter(validItem).map(normItem);
+        d.currentChild = (typeof s.currentChild === "number" && s.currentChild >= 0 && s.currentChild < d.children.length) ? s.currentChild : 0;
+        return d;
+        function num(v) { v = parseInt(v, 10); return (isFinite(v) && v > 0) ? v : 0; }
+        function validItem(it) { return it && typeof it.name === "string" && isFinite(parseInt(it.pts, 10)); }
+        function normItem(it) { return { id: it.id || uid(), name: it.name, pts: Math.max(1, parseInt(it.pts, 10) || 1) }; }
+      }
+      function save() {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* storage full/blocked */ }
+      }
+      function wallet() { return state.wallets[state.currentChild]; }
+      function kid() { return state.children[state.currentChild]; }
+
+      /* ---------- helpers ---------- */
+      function $(id) { return document.getElementById(id); }
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function fmtDate(ts) {
+        var d = new Date(ts);
+        var now = new Date();
+        var sameDay = d.toDateString() === now.toDateString();
+        var y = new Date(now); y.setDate(now.getDate() - 1);
+        var label = sameDay ? "今日" : (d.toDateString() === y.toDateString() ? "昨日" : (d.getMonth() + 1) + "/" + d.getDate());
+        var hh = ("0" + d.getHours()).slice(-2), mm = ("0" + d.getMinutes()).slice(-2);
+        return label + " " + hh + ":" + mm;
+      }
+      var toastTimer = null;
+      function toast(msg) {
+        var t = $("toast"); t.textContent = msg; t.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2400);
+      }
+      function addHistory(w, type, label, delta) {
+        w.history.unshift({ ts: Date.now(), type: type, label: label, delta: delta });
+        if (w.history.length > 500) w.history.length = 500;
+      }
+
+      /* ---------- confirm modal ---------- */
+      var confirmCb = null;
+      function askConfirm(title, text, okLabel, cb) {
+        $("confirmTitle").textContent = title;
+        $("confirmText").textContent = text;
+        $("confirmOk").textContent = okLabel || "OK";
+        confirmCb = cb;
+        $("confirmModalBack").classList.add("open");
+      }
+      $("confirmCancel").addEventListener("click", function () { $("confirmModalBack").classList.remove("open"); confirmCb = null; });
+      $("confirmOk").addEventListener("click", function () {
+        $("confirmModalBack").classList.remove("open");
+        if (confirmCb) { var cb = confirmCb; confirmCb = null; cb(); }
+      });
+
+      /* ---------- rendering ---------- */
+      function renderKids() {
+        var box = $("kids"); box.innerHTML = "";
+        state.children.forEach(function (c, i) {
+          var w = state.wallets[i];
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "kid" + (i === state.currentChild ? " active" : "");
+          b.style.setProperty("--kc", c.color);
+          b.innerHTML =
+            '<span class="avatar">' + esc(c.name.slice(0, 1)) + '</span>' +
+            '<span><span class="kname">' + esc(c.name) + '</span><br><span class="kpts">' + w.points + ' pt ・ お手伝い ' + w.helps + ' 回</span></span>';
+          var edit = document.createElement("span");
+          edit.className = "edit"; edit.setAttribute("role", "button"); edit.setAttribute("aria-label", "名前と色の変更");
+          edit.innerHTML = ICON_PENCIL;
+          edit.addEventListener("click", function (ev) { ev.stopPropagation(); openKidModal(i); });
+          b.appendChild(edit);
+          b.addEventListener("click", function () {
+            if (state.currentChild !== i) { state.currentChild = i; resetScratchSession(); save(); renderAll(); }
+          });
+          box.appendChild(b);
+        });
+      }
+
+      function renderHome() {
+        var w = wallet(), c = kid();
+        $("wName").textContent = c.name + " のウォレット";
+        $("wTotal").textContent = "累計 " + w.helps + " 回";
+        $("wBalance").textContent = w.points;
+        var rest = HELPS_PER_TICKET - (w.helps % HELPS_PER_TICKET);
+        var done = w.helps % HELPS_PER_TICKET;
+        $("wNext").textContent = "あと " + rest + " 回！";
+        $("wBar").style.width = (done / HELPS_PER_TICKET * 100) + "%";
+        $("ticketCount").textContent = w.tickets + "枚";
+        var dot = $("scratchDot");
+        dot.style.display = w.tickets > 0 ? "grid" : "none";
+        dot.textContent = w.tickets;
+        renderHistInto($("recentList"), w.history.slice(0, 5), "まだ記録がありません。<br>お手伝いを完了すると、ここに表示されます。");
+      }
+
+      function histRow(h) {
+        var badge = h.type === "help" ? '<span class="h-badge hb-help">お手伝い</span>'
+          : h.type === "scratch" ? '<span class="h-badge hb-scratch">スクラッチ</span>'
+          : '<span class="h-badge hb-reward">ご褒美</span>';
+        var delta = h.delta > 0 ? '<span class="h-delta plus">+' + h.delta + ' pt</span>'
+          : h.delta < 0 ? '<span class="h-delta minus">' + h.delta + ' pt</span>'
+          : '<span class="h-delta zero">0 pt</span>';
+        return '<div class="h-row">' + badge + '<div class="h-main"><div class="h-label">' + esc(h.label) + '</div><div class="h-date">' + fmtDate(h.ts) + '</div></div>' + delta + '</div>';
+      }
+      function renderHistInto(el, list, emptyMsg) {
+        if (!list.length) { el.innerHTML = '<div class="empty">' + emptyMsg + '</div>'; return; }
+        el.innerHTML = list.map(histRow).join("");
+      }
+
+      function renderTasks() {
+        var box = $("taskList"); box.innerHTML = "";
+        if (!state.tasks.length) box.innerHTML = '<div class="empty">お手伝いが登録されていません。<br>下のボタンから追加してください。</div>';
+        state.tasks.forEach(function (t) {
+          var div = document.createElement("div"); div.className = "item";
+          div.innerHTML =
+            '<div class="i-top"><span class="i-ic ic-task">' + ICON_BROOM + '</span>' +
+            '<span class="i-name">' + esc(t.name) + '</span>' +
+            '<span class="i-pts">+' + t.pts + '<small> pt</small></span></div>' +
+            '<div class="i-actions"></div>';
+          var acts = div.querySelector(".i-actions");
+          acts.appendChild(actionBtn("完了（+" + t.pts + "pt）", "btn btn-main", function () { completeTask(t); }));
+          acts.appendChild(actionBtn("編集", "btn btn-ghost btn-sm", function () { openItemModal("task", t); }));
+          acts.appendChild(actionBtn("削除", "btn btn-danger-ghost btn-sm", function () {
+            askConfirm("削除しますか？", "「" + t.name + "」をお手伝い一覧から削除します。", "削除する", function () {
+              state.tasks = state.tasks.filter(function (x) { return x.id !== t.id; });
+              save(); renderAll(); toast("削除しました");
+            });
+          }));
+          box.appendChild(div);
+        });
+      }
+      function actionBtn(label, cls, fn) {
+        var b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = label;
+        b.addEventListener("click", fn); return b;
+      }
+
+      function completeTask(t) {
+        var w = wallet();
+        w.points += t.pts; w.helps += 1;
+        addHistory(w, "help", t.name, t.pts);
+        var gotTicket = (w.helps % HELPS_PER_TICKET === 0);
+        if (gotTicket) w.tickets += 1;
+        save(); renderAll();
+        if (gotTicket) {
+          showCelebrate("🎫", "チケットGET!", kid().name + " さん、お手伝い" + HELPS_PER_TICKET + "回ごとに1枚！スクラッチが" + w.tickets + "枚たまったよ", false);
+        } else {
+          toast("+" + t.pts + "pt ゲット！（残り " + (HELPS_PER_TICKET - (w.helps % HELPS_PER_TICKET)) + " 回でチケット）");
+        }
+      }
+
+      function renderRewards() {
+        var w = wallet();
+        $("rewardBalance").textContent = "現在の残高：" + w.points + " pt（" + kid().name + "）";
+        var box = $("rewardList"); box.innerHTML = "";
+        if (!state.rewards.length) box.innerHTML = '<div class="empty">ご褒美が登録されていません。<br>下のボタンから追加してください。</div>';
+        state.rewards.forEach(function (r) {
+          var afford = w.points >= r.pts;
+          var div = document.createElement("div"); div.className = "item";
+          div.innerHTML =
+            '<div class="i-top"><span class="i-ic ic-reward">' + ICON_GIFT + '</span>' +
+            '<span class="i-name">' + esc(r.name) + '</span>' +
+            '<span class="i-pts">' + r.pts + '<small> pt</small></span></div>' +
+            '<div class="i-actions"></div>';
+          var acts = div.querySelector(".i-actions");
+          var ex = actionBtn("交換する", "btn btn-main", function () {
+            askConfirm("交換しますか？", "「" + r.name + "」と " + r.pts + "pt を交換します。（残高 " + w.points + "pt → " + (w.points - r.pts) + "pt）", "交換する", function () {
+              var ww = wallet();
+              if (ww.points < r.pts) { toast("ポイントが足りません"); return; }
+              ww.points -= r.pts;
+              addHistory(ww, "reward", r.name, -r.pts);
+              save(); renderAll();
+              showCelebrate("🎁", "交換できたよ！", "「" + r.name + "」を楽しんでね", true);
+            });
+          });
+          if (!afford) { ex.disabled = true; ex.textContent = "あと " + (r.pts - w.points) + "pt"; }
+          acts.appendChild(ex);
+          acts.appendChild(actionBtn("編集", "btn btn-ghost btn-sm", function () { openItemModal("reward", r); }));
+          acts.appendChild(actionBtn("削除", "btn btn-danger-ghost btn-sm", function () {
+            askConfirm("削除しますか？", "「" + r.name + "」をご褒美一覧から削除します。", "削除する", function () {
+              state.rewards = state.rewards.filter(function (x) { return x.id !== r.id; });
+              save(); renderAll(); toast("削除しました");
+            });
+          }));
+          box.appendChild(div);
+        });
+      }
+
+      function renderHistory() {
+        var w = wallet();
+        $("historyWho").textContent = kid().name + " の記録（新しい順）";
+        renderHistInto($("historyList"), w.history, "まだ記録がありません。");
+      }
+
+      function renderAll() {
+        renderKids(); renderHome(); renderTasks(); renderRewards(); renderHistory(); renderScratch();
+      }
+
+      /* ---------- tabs ---------- */
+      function switchTab(name) {
+        document.querySelectorAll(".tabbar button").forEach(function (b) {
+          b.classList.toggle("active", b.getAttribute("data-tab") === name);
+        });
+        document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("active"); });
+        $("view-" + name).classList.add("active");
+        window.scrollTo(0, 0);
+      }
+      document.querySelectorAll(".tabbar button").forEach(function (b) {
+        b.addEventListener("click", function () { switchTab(b.getAttribute("data-tab")); });
+      });
+      $("ticketCard").addEventListener("click", function () { switchTab("scratch"); });
+      $("quickHelp").addEventListener("click", function () { switchTab("tasks"); });
+      $("quickReward").addEventListener("click", function () { switchTab("rewards"); });
+
+      /* ---------- item modal (task / reward) ---------- */
+      var editing = null; // {kind:'task'|'reward', id:null|string}
+      function openItemModal(kind, item) {
+        editing = { kind: kind, id: item ? item.id : null };
+        $("itemModalTitle").textContent = item ? (kind === "task" ? "お手伝いを編集" : "ご褒美を編集") : (kind === "task" ? "お手伝いを追加" : "ご褒美を追加");
+        $("itemName").value = item ? item.name : "";
+        $("itemPts").value = item ? item.pts : "";
+        $("itemModalBack").classList.add("open");
+        setTimeout(function () { $("itemName").focus(); }, 60);
+      }
+      $("itemCancel").addEventListener("click", function () { $("itemModalBack").classList.remove("open"); });
+      $("itemSave").addEventListener("click", function () {
+        var name = $("itemName").value.trim();
+        var pts = parseInt($("itemPts").value, 10);
+        if (!name) { toast("名前を入力してください"); return; }
+        if (!isFinite(pts) || pts < 1 || pts > 9999) { toast("ポイントは1〜9999で入力してください"); return; }
+        var list = editing.kind === "task" ? state.tasks : state.rewards;
+        if (editing.id) {
+          for (var i = 0; i < list.length; i++) if (list[i].id === editing.id) { list[i].name = name; list[i].pts = pts; }
+        } else {
+          list.push({ id: uid(), name: name, pts: pts });
+        }
+        save(); renderAll();
+        $("itemModalBack").classList.remove("open");
+        toast("保存しました");
+      });
+      $("btnAddTask").addEventListener("click", function () { openItemModal("task", null); });
+      $("btnAddReward").addEventListener("click", function () { openItemModal("reward", null); });
+
+      /* ---------- kid modal ---------- */
+      var editingKid = 0, pickedColor = KID_COLORS[0];
+      function openKidModal(i) {
+        editingKid = i;
+        pickedColor = state.children[i].color;
+        $("kidName").value = state.children[i].name;
+        var row = $("kidColors"); row.innerHTML = "";
+        KID_COLORS.forEach(function (col) {
+          var b = document.createElement("button");
+          b.type = "button"; b.style.background = col; b.setAttribute("aria-label", "色を選ぶ");
+          if (col === pickedColor) b.className = "sel";
+          b.addEventListener("click", function () {
+            pickedColor = col;
+            row.querySelectorAll("button").forEach(function (x) { x.classList.remove("sel"); });
+            b.classList.add("sel");
+          });
+          row.appendChild(b);
+        });
+        $("kidModalBack").classList.add("open");
+      }
+      $("kidCancel").addEventListener("click", function () { $("kidModalBack").classList.remove("open"); });
+      $("kidSave").addEventListener("click", function () {
+        var name = $("kidName").value.trim();
+        if (!name) { toast("名前を入力してください"); return; }
+        state.children[editingKid].name = name;
+        state.children[editingKid].color = pickedColor;
+        save(); renderAll();
+        $("kidModalBack").classList.remove("open");
+        toast("保存しました");
+      });
+
+      /* ---------- scratch ---------- */
+      var scratch = null; // { prize, cleared, confirmed, drawing, lastX, lastY }
+      function resetScratchSession() { scratch = null; }
+      function drawPrize() {
+        var total = PRIZES.reduce(function (a, p) { return a + p.weight; }, 0);
+        var r = Math.random() * total;
+        for (var i = 0; i < PRIZES.length; i++) { r -= PRIZES[i].weight; if (r <= 0) return PRIZES[i].pts; }
+        return 0;
+      }
+      function renderOdds() {
+        $("oddsGrid").innerHTML = PRIZES.map(function (p) {
+          return '<div class="cell">' + (p.pts === 0 ? "はずれ" : "<b>" + p.pts + " pt</b>") + "<span>" + p.weight + "%</span></div>";
+        }).join("");
+      }
+      function renderScratch() {
+        renderOdds();
+        var area = $("scratchArea");
+        var w = wallet();
+        if (scratch && scratch.active) { return; } // keep current card while scratching
+        if (w.tickets <= 0) {
+          area.innerHTML = '<div class="no-ticket">チケットがありません。<br>お手伝いを' + HELPS_PER_TICKET + '回すると1枚もらえます。<br>（あと ' + (HELPS_PER_TICKET - (w.helps % HELPS_PER_TICKET)) + ' 回）</div>' +
+            '<div class="scratch-btns"><button class="btn btn-dark" type="button" disabled>チケット 0枚</button></div>';
+          return;
+        }
+        area.innerHTML =
+          '<div class="scratch-stage" id="scratchStage">' +
+            '<div class="scratch-result"><div><div class="r-none">？？？</div><div class="r-sub">チケットを使って、こすってみよう</div></div></div>' +
+          '</div>' +
+          '<div class="scratch-btns">' +
+            '<button class="btn btn-dark" type="button" id="btnUseTicket">🎫 1枚使う（残り ' + w.tickets + '枚）</button>' +
+          '</div>';
+        $("btnUseTicket").addEventListener("click", startScratch);
+      }
+      function startScratch() {
+        var w = wallet();
+        if (w.tickets <= 0) { toast("チケットがありません"); return; }
+        w.tickets -= 1;
+        var prize = drawPrize();
+        scratch = { active: true, prize: prize, cleared: 0, confirmed: false, drawing: false };
+        save(); renderKids(); renderHome();
+        var area = $("scratchArea");
+        var resultHtml = prize > 0
+          ? '<div class="scratch-result"><div><div class="r-big">' + prize + '<small> pt</small></div><div class="r-sub">あたり！</div></div></div>'
+          : '<div class="scratch-result"><div><div class="r-none">はずれ</div><div class="r-sub">つぎは当たるかも！</div></div></div>';
+        area.innerHTML =
+          '<div class="scratch-stage" id="scratchStage">' + resultHtml +
+            '<canvas id="scratchCanvas"></canvas>' +
+            '<div class="scratch-hint" id="scratchHint"><span>ここをこすってね</span></div>' +
+          '</div>' +
+          '<div class="scratch-btns">' +
+            '<button class="btn btn-pink" type="button" id="btnConfirmScratch" disabled>結果を確定</button>' +
+          '</div>';
+        setupCanvas();
+        $("btnConfirmScratch").addEventListener("click", confirmScratch);
+      }
+      function setupCanvas() {
+        var stage = $("scratchStage"), canvas = $("scratchCanvas");
+        var rect = stage.getBoundingClientRect();
+        var dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        var ctx = canvas.getContext("2d");
+        ctx.scale(dpr, dpr);
+        var g = ctx.createLinearGradient(0, 0, rect.width, rect.height);
+        g.addColorStop(0, "#d7dae2"); g.addColorStop(.5, "#b9bec9"); g.addColorStop(1, "#ccd0d9");
+        ctx.fillStyle = g; ctx.fillRect(0, 0, rect.width, rect.height);
+        ctx.fillStyle = "rgba(255,255,255,.35)";
+        for (var i = 0; i < 260; i++) {
+          ctx.fillRect(Math.random() * rect.width, Math.random() * rect.height, 2.2, 2.2);
+        }
+        ctx.globalCompositeOperation = "destination-out";
+        var W = rect.width, H = rect.height;
+        function pos(e) {
+          var r = canvas.getBoundingClientRect();
+          var t = (e.touches && e.touches[0]) ? e.touches[0] : e;
+          return { x: t.clientX - r.left, y: t.clientY - r.top };
+        }
+        function erase(x, y) {
+          ctx.beginPath(); ctx.arc(x, y, 26, 0, Math.PI * 2); ctx.fill();
+        }
+        function checkCleared() {
+          try {
+            var img = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            var clear = 0, total = 0, step = 16;
+            for (var p = 3; p < img.length; p += 4 * step) { total++; if (img[p] === 0) clear++; }
+            scratch.cleared = total ? clear / total : 0;
+            if (scratch.cleared > 0.35) $("btnConfirmScratch").disabled = false;
+          } catch (e) { $("btnConfirmScratch").disabled = false; }
+        }
+        var checkTimer = null;
+        function onMove(e) {
+          if (!scratch || !scratch.drawing) return;
+          e.preventDefault();
+          var p = pos(e);
+          if (scratch.last) {
+            var dx = p.x - scratch.last.x, dy = p.y - scratch.last.y;
+            var dist = Math.sqrt(dx * dx + dy * dy), steps = Math.max(1, Math.floor(dist / 10));
+            for (var s = 0; s <= steps; s++) erase(scratch.last.x + dx * s / steps, scratch.last.y + dy * s / steps);
+          } else erase(p.x, p.y);
+          scratch.last = p;
+          var hint = $("scratchHint"); if (hint) hint.style.display = "none";
+          if (!checkTimer) checkTimer = setTimeout(function () { checkTimer = null; checkCleared(); }, 180);
+        }
+        canvas.addEventListener("pointerdown", function (e) {
+          if (!scratch || scratch.confirmed) return;
+          scratch.drawing = true; scratch.last = null;
+          try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+          onMove(e);
+        });
+        canvas.addEventListener("pointermove", onMove);
+        ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) {
+          canvas.addEventListener(ev, function () { if (scratch) { scratch.drawing = false; scratch.last = null; } checkCleared(); });
+        });
+        scratch.W = W; scratch.H = H;
+      }
+      function confirmScratch() {
+        if (!scratch || scratch.confirmed) return;
+        scratch.confirmed = true;
+        var prize = scratch.prize;
+        var w = wallet();
+        if (prize > 0) {
+          w.points += prize;
+          addHistory(w, "scratch", "スクラッチ", prize);
+        } else {
+          addHistory(w, "scratch", "スクラッチ（はずれ）", 0);
+        }
+        scratch.active = false;
+        save(); renderAll();
+        if (prize > 0) showCelebrate("🎉", "+" + prize + " pt", "スクラッチで当たったよ！", true);
+        else toast("はずれ…また挑戦してね");
+      }
+
+      /* ---------- celebrate ---------- */
+      function showCelebrate(emoji, big, sub, confetti) {
+        $("celebrateEmoji").textContent = emoji;
+        $("celebrateBig").textContent = big;
+        $("celebrateSub").textContent = sub;
+        $("celebrate").classList.add("open");
+        if (confetti) launchConfetti();
+      }
+      $("celebrateClose").addEventListener("click", function () { $("celebrate").classList.remove("open"); });
+      function launchConfetti() {
+        var box = $("confetti"); box.innerHTML = ""; box.classList.add("open");
+        var colors = ["#e6002d", "#ffd23e", "#2f7fe0", "#1d9e75", "#f78da7", "#8b5cf6"];
+        for (var i = 0; i < 46; i++) {
+          var el = document.createElement("i");
+          el.style.left = Math.random() * 100 + "vw";
+          el.style.background = colors[i % colors.length];
+          el.style.animationDuration = (1.4 + Math.random() * 1.4) + "s";
+          el.style.animationDelay = (Math.random() * 0.5) + "s";
+          el.style.transform = "rotate(" + Math.random() * 360 + "deg)";
+          box.appendChild(el);
+        }
+        setTimeout(function () { box.classList.remove("open"); box.innerHTML = ""; }, 3600);
+      }
+
+      /* ---------- backup / import / reset ---------- */
+      $("btnExport").addEventListener("click", function () {
+        var json = JSON.stringify(state, null, 2);
+        var done = false;
+        try {
+          var blob = new Blob([json], { type: "application/json" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          var d = new Date();
+          a.href = url;
+          a.download = "otetsudai-wallet-backup-" + d.getFullYear() + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2) + ".json";
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+          done = true;
+        } catch (e) { /* fall through to clipboard */ }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(json).then(function () {
+            toast(done ? "バックアップを保存＆コピーしました" : "バックアップをコピーしました");
+          }, function () { if (done) toast("バックアップを保存しました"); });
+        } else if (done) toast("バックアップを保存しました");
+      });
+      $("btnImport").addEventListener("click", function () {
+        $("importText").value = ""; $("importFile").value = "";
+        $("importModalBack").classList.add("open");
+      });
+      $("importCancel").addEventListener("click", function () { $("importModalBack").classList.remove("open"); });
+      $("importFile").addEventListener("change", function () {
+        var f = this.files && this.files[0];
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = function () { $("importText").value = String(reader.result || ""); };
+        reader.onerror = function () { toast("ファイルを読み込めませんでした"); };
+        reader.readAsText(f);
+      });
+      $("importDo").addEventListener("click", function () {
+        var text = $("importText").value.trim();
+        if (!text) { toast("バックアップの内容がありません"); return; }
+        try {
+          var parsed = JSON.parse(text);
+          state = sanitize(parsed);
+          resetScratchSession();
+          save(); renderAll();
+          $("importModalBack").classList.remove("open");
+          toast("復元しました");
+        } catch (e) { toast("読み込めませんでした（形式が違います）"); }
+      });
+      $("btnReset").addEventListener("click", function () {
+        askConfirm("全部リセットしますか？", "ポイント・履歴・お手伝い・ご褒美の設定がすべて最初の状態に戻ります。この操作は元に戻せません。", "リセットする", function () {
+          state = defaultState();
+          resetScratchSession();
+          save(); renderAll();
+          toast("リセットしました");
+        });
+      });
+
+      /* close modals on backdrop tap */
+      document.querySelectorAll(".modal-back").forEach(function (back) {
+        back.addEventListener("click", function (e) { if (e.target === back) back.classList.remove("open"); });
+      });
+
+      load();
+      renderAll();
+    </script>
+  </body>
+</html>
