@@ -174,6 +174,43 @@
         border-radius: var(--radius); padding: 14px; font-weight: 800; font-size: 14px; min-height: 52px;
       }
 
+      /* ---------- per-child tasks ---------- */
+      .who-banner {
+        display: flex; align-items: center; gap: 10px;
+        background: var(--surface); border: 2px solid var(--kc, var(--red));
+        border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; box-shadow: var(--shadow);
+      }
+      .who-banner .avatar {
+        width: 34px; height: 34px; border-radius: 50%; flex: none;
+        display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 15px;
+        background: var(--kc, var(--red));
+      }
+      .who-banner .who-text { font-weight: 800; font-size: 14.5px; line-height: 1.35; }
+      .who-banner .who-text small { display: block; font-size: 12px; color: var(--ink-2); font-weight: 700; }
+      .task-group-title {
+        display: flex; align-items: center; gap: 8px;
+        font-size: 14px; font-weight: 800; margin: 18px 0 10px;
+      }
+      .task-group-title:first-child { margin-top: 0; }
+      .task-group-title .gt-badge {
+        font-size: 11px; font-weight: 800; border-radius: 999px; padding: 4px 10px; color: #fff;
+        background: var(--kc, var(--red));
+      }
+      .task-group-title .gt-badge.common { background: var(--ink-2); }
+      .task-group-title .gt-count { color: var(--ink-2); font-size: 12px; font-weight: 700; }
+      .i-owner {
+        flex: none; font-size: 10.5px; font-weight: 800; border-radius: 999px; padding: 3px 8px;
+        background: var(--surface-2); color: var(--ink-2); white-space: nowrap;
+      }
+      .i-owner.personal { color: #fff; }
+      .seg-row { display: flex; gap: 8px; flex-wrap: wrap; }
+      .seg-row button {
+        flex: 1 1 0; min-width: 86px; min-height: 46px; border-radius: 12px;
+        border: 1.5px solid var(--line); background: var(--bg); color: var(--ink);
+        font-weight: 800; font-size: 14px; padding: 8px 6px;
+      }
+      .seg-row button.sel { background: var(--red); border-color: var(--red); color: #fff; }
+
       /* ---------- scratch ---------- */
       .scratch-wrap { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
       .scratch-stage {
@@ -389,7 +426,8 @@
       <!-- TASKS -->
       <section class="view" id="view-tasks">
         <h2 class="sec-title">お手伝い一覧</h2>
-        <p class="sec-sub">「完了」でポイント加算＆累計カウント。5回ごとにスクラッチチケットが1枚増えます。</p>
+        <p class="sec-sub">上の名前を切り替えると、その子のお手伝いが表示されます。「完了」でポイント加算＆累計カウント。5回ごとにスクラッチチケットが1枚増えます。</p>
+        <div class="who-banner" id="tasksWho"></div>
         <div id="taskList"></div>
         <button class="add-btn" type="button" id="btnAddTask">＋ お手伝いを追加</button>
       </section>
@@ -461,6 +499,10 @@
         <div class="field">
           <label for="itemPts">ポイント</label>
           <input id="itemPts" type="number" inputmode="numeric" min="1" max="9999" />
+        </div>
+        <div class="field" id="itemOwnerField">
+          <label>だれのお手伝い？</label>
+          <div class="seg-row" id="itemOwnerRow"></div>
         </div>
         <div class="m-btns">
           <button class="btn btn-ghost" type="button" id="itemCancel">キャンセル</button>
@@ -553,22 +595,34 @@
 
       function uid() { return "id" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
+      function defaultTasks() {
+        return [
+          { id: uid(), name: "リュックをかたづける", pts: 10, owner: 0 },
+          { id: uid(), name: "スマイルぜみをする", pts: 20, owner: 0 },
+          { id: uid(), name: "ランドセルをなおす", pts: 10, owner: 1 },
+          { id: uid(), name: "しゅくだいをする", pts: 20, owner: 1 },
+          { id: uid(), name: "せんたくものをなおす", pts: 10, owner: "common" },
+          { id: uid(), name: "ごはんをきれいにたべる", pts: 10, owner: "common" },
+          { id: uid(), name: "へやをかたづける", pts: 15, owner: "common" },
+          { id: uid(), name: "くつをかたづける", pts: 5, owner: "common" },
+          { id: uid(), name: "あまちゃんの服をなおす", pts: 10, owner: "common" },
+          { id: uid(), name: "しょっきをかたづける", pts: 10, owner: "common" }
+        ];
+      }
+      function taskOwner(t) {
+        if (t && (t.owner === "common" || typeof t.owner === "number")) return t.owner;
+        return "common";
+      }
       function defaultState() {
         return {
-          version: 1,
+          version: 2,
           currentChild: 0,
           children: [
-            { name: "こども1", color: KID_COLORS[0] },
-            { name: "こども2", color: KID_COLORS[1] }
+            { name: "たける", color: KID_COLORS[0] },
+            { name: "つかさ", color: KID_COLORS[1] }
           ],
           wallets: [ emptyWallet(), emptyWallet() ],
-          tasks: [
-            { id: uid(), name: "お風呂そうじ", pts: 15 },
-            { id: uid(), name: "靴そろえ", pts: 5 },
-            { id: uid(), name: "食器かたづけ", pts: 10 },
-            { id: uid(), name: "洗濯物たたみ", pts: 40 },
-            { id: uid(), name: "ゴミ出し", pts: 10 }
-          ],
+          tasks: defaultTasks(),
           rewards: [
             { id: uid(), name: "お菓子（200円まで）", pts: 200 },
             { id: uid(), name: "ゲーム30分", pts: 100 },
@@ -608,13 +662,26 @@
             history: Array.isArray(w.history) ? w.history.filter(function (h) { return h && typeof h === "object"; }).slice(0, 500) : []
           };
         });
-        if (Array.isArray(s.tasks)) d.tasks = s.tasks.filter(validItem).map(normItem);
+        var isOldVersion = !(typeof s.version === "number" && s.version >= 2);
+        if (isOldVersion) {
+          // v1 → v2: お手伝いを「子ごと＋共通」の新しい一覧に差し替え（ポイント・履歴・ウォレットはそのまま引き継ぐ）
+          d.tasks = defaultTasks();
+          if (d.children[0] && d.children[0].name === "こども1") d.children[0].name = "たける";
+          if (d.children[1] && d.children[1].name === "こども2") d.children[1].name = "つかさ";
+        } else if (Array.isArray(s.tasks)) {
+          d.tasks = s.tasks.filter(validItem).map(normTask);
+        }
         if (Array.isArray(s.rewards)) d.rewards = s.rewards.filter(validItem).map(normItem);
         d.currentChild = (typeof s.currentChild === "number" && s.currentChild >= 0 && s.currentChild < d.children.length) ? s.currentChild : 0;
         return d;
         function num(v) { v = parseInt(v, 10); return (isFinite(v) && v > 0) ? v : 0; }
         function validItem(it) { return it && typeof it.name === "string" && isFinite(parseInt(it.pts, 10)); }
         function normItem(it) { return { id: it.id || uid(), name: it.name, pts: Math.max(1, parseInt(it.pts, 10) || 1) }; }
+        function normTask(it) {
+          var base = normItem(it);
+          base.owner = (it.owner === "common" || (typeof it.owner === "number" && it.owner >= 0 && it.owner < d.children.length)) ? it.owner : "common";
+          return base;
+        }
       }
       function save() {
         try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* storage full/blocked */ }
@@ -719,26 +786,63 @@
       }
 
       function renderTasks() {
+        var cur = state.currentChild, c = kid();
+        var banner = $("tasksWho");
+        banner.style.setProperty("--kc", c.color);
+        var personalCount = state.tasks.filter(function (t) { return taskOwner(t) === cur; }).length;
+        var commonCount = state.tasks.filter(function (t) { return taskOwner(t) === "common"; }).length;
+        banner.innerHTML =
+          '<span class="avatar">' + esc(c.name.slice(0, 1)) + '</span>' +
+          '<span class="who-text">' + esc(c.name) + ' のお手伝いを表示中' +
+          '<small>' + esc(c.name) + '専用 ' + personalCount + '件 ＋ 共通 ' + commonCount + '件</small></span>';
+
         var box = $("taskList"); box.innerHTML = "";
-        if (!state.tasks.length) box.innerHTML = '<div class="empty">お手伝いが登録されていません。<br>下のボタンから追加してください。</div>';
-        state.tasks.forEach(function (t) {
-          var div = document.createElement("div"); div.className = "item";
-          div.innerHTML =
-            '<div class="i-top"><span class="i-ic ic-task">' + ICON_BROOM + '</span>' +
-            '<span class="i-name">' + esc(t.name) + '</span>' +
-            '<span class="i-pts">+' + t.pts + '<small> pt</small></span></div>' +
-            '<div class="i-actions"></div>';
-          var acts = div.querySelector(".i-actions");
-          acts.appendChild(actionBtn("完了（+" + t.pts + "pt）", "btn btn-main", function () { completeTask(t); }));
-          acts.appendChild(actionBtn("編集", "btn btn-ghost btn-sm", function () { openItemModal("task", t); }));
-          acts.appendChild(actionBtn("削除", "btn btn-danger-ghost btn-sm", function () {
-            askConfirm("削除しますか？", "「" + t.name + "」をお手伝い一覧から削除します。", "削除する", function () {
-              state.tasks = state.tasks.filter(function (x) { return x.id !== t.id; });
-              save(); renderAll(); toast("削除しました");
-            });
-          }));
-          box.appendChild(div);
-        });
+        var personal = state.tasks.filter(function (t) { return taskOwner(t) === cur; });
+        var common = state.tasks.filter(function (t) { return taskOwner(t) === "common"; });
+        if (!personal.length && !common.length) {
+          box.innerHTML = '<div class="empty">お手伝いが登録されていません。<br>下のボタンから追加してください。</div>';
+          return;
+        }
+        box.appendChild(taskGroupTitle(c.name + " だけのお手伝い", false, personal.length, c.color));
+        if (!personal.length) box.appendChild(emptyNote(c.name + "専用のお手伝いはまだありません。"));
+        personal.forEach(function (t) { box.appendChild(taskCard(t)); });
+        box.appendChild(taskGroupTitle("みんな共通のお手伝い", true, common.length, null));
+        if (!common.length) box.appendChild(emptyNote("共通のお手伝いはまだありません。"));
+        common.forEach(function (t) { box.appendChild(taskCard(t)); });
+      }
+      function taskGroupTitle(label, isCommon, count, color) {
+        var h = document.createElement("div");
+        h.className = "task-group-title";
+        h.innerHTML = '<span class="gt-badge' + (isCommon ? " common" : "") + '"' + (!isCommon && color ? ' style="background:' + esc(color) + '"' : "") + '>' + (isCommon ? "共通" : "専用") + '</span>' +
+          '<span>' + esc(label) + '</span><span class="gt-count">' + count + '件</span>';
+        return h;
+      }
+      function emptyNote(msg) {
+        var d = document.createElement("div");
+        d.className = "empty"; d.style.padding = "12px 8px 18px"; d.textContent = msg;
+        return d;
+      }
+      function taskCard(t) {
+        var owner = taskOwner(t);
+        var ownerLabel = owner === "common" ? "共通" : (state.children[owner] ? state.children[owner].name : "");
+        var ownerStyle = owner === "common" ? "" : ' style="background:' + esc(state.children[owner] ? state.children[owner].color : "#888") + '"';
+        var div = document.createElement("div"); div.className = "item";
+        div.innerHTML =
+          '<div class="i-top"><span class="i-ic ic-task">' + ICON_BROOM + '</span>' +
+          '<span class="i-name">' + esc(t.name) + '</span>' +
+          '<span class="i-owner' + (owner === "common" ? "" : " personal") + '"' + ownerStyle + '>' + esc(ownerLabel) + '</span>' +
+          '<span class="i-pts">+' + t.pts + '<small> pt</small></span></div>' +
+          '<div class="i-actions"></div>';
+        var acts = div.querySelector(".i-actions");
+        acts.appendChild(actionBtn("完了（+" + t.pts + "pt）", "btn btn-main", function () { completeTask(t); }));
+        acts.appendChild(actionBtn("編集", "btn btn-ghost btn-sm", function () { openItemModal("task", t); }));
+        acts.appendChild(actionBtn("削除", "btn btn-danger-ghost btn-sm", function () {
+          askConfirm("削除しますか？", "「" + t.name + "」をお手伝い一覧から削除します。", "削除する", function () {
+            state.tasks = state.tasks.filter(function (x) { return x.id !== t.id; });
+            save(); renderAll(); toast("削除しました");
+          });
+        }));
+        return div;
       }
       function actionBtn(label, cls, fn) {
         var b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = label;
@@ -823,14 +927,34 @@
       $("quickReward").addEventListener("click", function () { switchTab("rewards"); });
 
       /* ---------- item modal (task / reward) ---------- */
-      var editing = null; // {kind:'task'|'reward', id:null|string}
+      var editing = null; // {kind:'task'|'reward', id:null|string, owner:'common'|number}
+      var pickedOwner = "common";
       function openItemModal(kind, item) {
         editing = { kind: kind, id: item ? item.id : null };
+        pickedOwner = kind === "task" ? (item ? taskOwner(item) : state.currentChild) : "common";
         $("itemModalTitle").textContent = item ? (kind === "task" ? "お手伝いを編集" : "ご褒美を編集") : (kind === "task" ? "お手伝いを追加" : "ご褒美を追加");
         $("itemName").value = item ? item.name : "";
         $("itemPts").value = item ? item.pts : "";
+        $("itemOwnerField").style.display = kind === "task" ? "" : "none";
+        if (kind === "task") renderOwnerPicker();
         $("itemModalBack").classList.add("open");
         setTimeout(function () { $("itemName").focus(); }, 60);
+      }
+      function renderOwnerPicker() {
+        var row = $("itemOwnerRow"); row.innerHTML = "";
+        var options = state.children.map(function (c, i) { return { value: i, label: c.name }; });
+        options.push({ value: "common", label: "共通（みんな）" });
+        options.forEach(function (opt) {
+          var b = document.createElement("button");
+          b.type = "button"; b.textContent = opt.label;
+          if (pickedOwner === opt.value) b.className = "sel";
+          b.addEventListener("click", function () {
+            pickedOwner = opt.value;
+            row.querySelectorAll("button").forEach(function (x) { x.classList.remove("sel"); });
+            b.classList.add("sel");
+          });
+          row.appendChild(b);
+        });
       }
       $("itemCancel").addEventListener("click", function () { $("itemModalBack").classList.remove("open"); });
       $("itemSave").addEventListener("click", function () {
@@ -840,7 +964,12 @@
         if (!isFinite(pts) || pts < 1 || pts > 9999) { toast("ポイントは1〜9999で入力してください"); return; }
         var list = editing.kind === "task" ? state.tasks : state.rewards;
         if (editing.id) {
-          for (var i = 0; i < list.length; i++) if (list[i].id === editing.id) { list[i].name = name; list[i].pts = pts; }
+          for (var i = 0; i < list.length; i++) if (list[i].id === editing.id) {
+            list[i].name = name; list[i].pts = pts;
+            if (editing.kind === "task") list[i].owner = pickedOwner;
+          }
+        } else if (editing.kind === "task") {
+          list.push({ id: uid(), name: name, pts: pts, owner: pickedOwner });
         } else {
           list.push({ id: uid(), name: name, pts: pts });
         }
