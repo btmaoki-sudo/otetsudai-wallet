@@ -618,11 +618,11 @@
       }
       function defaultState() {
         return {
-          version: 2,
+          version: 3,
           currentChild: 0,
           children: [
-            { name: "たける", color: KID_COLORS[0] },
-            { name: "つかさ", color: KID_COLORS[1] }
+            { name: "こども1", color: KID_COLORS[0] },
+            { name: "こども2", color: KID_COLORS[1] }
           ],
           wallets: [ emptyWallet(), emptyWallet() ],
           tasks: defaultTasks(),
@@ -667,10 +667,8 @@
         });
         var isOldVersion = !(typeof s.version === "number" && s.version >= 2);
         if (isOldVersion) {
-          // v1 → v2: お手伝いを「子ごと＋共通」の新しい一覧に差し替え（ポイント・履歴・ウォレットはそのまま引き継ぐ）
+          // v1 からの移行: お手伝いを「子ごと＋共通」の新しい一覧に差し替え（ポイント・履歴・ウォレット・保存済みの名前はそのまま引き継ぐ）
           d.tasks = defaultTasks();
-          if (d.children[0] && d.children[0].name === "こども1") d.children[0].name = "たける";
-          if (d.children[1] && d.children[1].name === "こども2") d.children[1].name = "つかさ";
         } else if (Array.isArray(s.tasks)) {
           d.tasks = s.tasks.filter(validItem).map(normTask);
         }
